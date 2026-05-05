@@ -10,6 +10,8 @@ import {
 import { showMessage } from 'react-native-flash-message'
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { getDetail } from '../../api/RestaurantEndpoints'
+import { remove } from '../../api/ProductEndpoints'
+import DeleteModal from '../../components/DeleteModal'
 
 import ImageCard from '../../components/ImageCard'
 import TextRegular from '../../components/TextRegular'
@@ -21,6 +23,7 @@ import { API_BASE_URL } from '@env'
 
 export default function RestaurantDetailScreen({ navigation, route }) {
   const [restaurant, setRestaurant] = useState({})
+  const [productToBeDeleted, setProductToBeDeleted] = useState(null)
 
   useEffect(() => {
     fetchRestaurantDetail()
@@ -96,6 +99,30 @@ export default function RestaurantDetailScreen({ navigation, route }) {
     )
   }
 
+  const removeProduct = async product => {
+    try {
+      await remove(product.id)
+      await fetchRestaurantDetail()
+      setProductToBeDeleted(null)
+
+      showMessage({
+        message: `Product ${product.name} successfully removed`,
+        type: 'success',
+        style: GlobalStyles.flashStyle,
+        titleStyle: GlobalStyles.flashTextStyle
+      })
+    } catch (error) {
+      console.log(error)
+      setProductToBeDeleted(null)
+
+      showMessage({
+        message: `Product ${product.name} could not be removed.`,
+        type: 'error',
+        style: GlobalStyles.flashStyle,
+        titleStyle: GlobalStyles.flashTextStyle
+      })
+    }
+  }
   const renderProduct = ({ item }) => {
     return (
       <ImageCard
@@ -115,6 +142,56 @@ export default function RestaurantDetailScreen({ navigation, route }) {
             Not available
           </TextRegular>
         )}
+        <View style={styles.actionButtonsContainer}>
+          <Pressable // botón para editar
+            onPress={() => 
+              navigation.navigate('EditProductScreen', { id: item.id })
+            }
+            style={({ pressed }) => [
+              {
+                backgroundColor: pressed
+                ? GlobalStyles.brandBlueTap
+                  : GlobalStyles.brandBlue
+              },
+              styles.actionButton
+            ]}>
+            <View style={[{ flex: 1, flexDirection: 'row', justifyContent: 'center' }]}>
+              <MaterialCommunityIcons name='pencil' color={'white'} size={20}/>
+              <TextRegular textStyle={styles.text}>
+                Edit
+              </TextRegular>
+            </View>
+          </Pressable>
+          <Pressable // botón para eliminar
+            onPress={() => setProductToBeDeleted(item)}
+            style={({ pressed }) => [
+              {
+                backgroundColor: pressed
+                  ? GlobalStyles.brandPrimaryTap
+                  : GlobalStyles.brandPrimary
+              },
+              styles.actionButton
+            ]}>
+            <View style={[{ flex: 1, flexDirection: 'row', justifyContent: 'center' }]}>
+              <MaterialCommunityIcons name='delete' color={'white'} size={20}/>
+                
+                <DeleteModal
+                  isVisible={productToBeDeleted !== null}
+                  onCancel={() => setProductToBeDeleted(null)}
+                  onConfirm={() => removeProduct(productToBeDeleted)}
+                >
+                  <TextRegular>
+                    Are you sure you want to delete this product?
+                  </TextRegular>
+                </DeleteModal>
+              
+                <TextRegular textStyle={styles.text}>
+                  Delete
+                </TextRegular>
+                
+              </View>
+          </Pressable>
+        </View>
       </ImageCard>
     )
   }

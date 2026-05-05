@@ -25,7 +25,8 @@ export default function CreateProductScreen({ navigation, route }) {
     order: null,
     restaurantId: route.params.id,
     productCategoryId: null,
-    availability: true
+    availability: true,
+    image: null
   }
   const validationSchema = yup.object().shape({
     name: yup.string().max(255, 'Name too long').required('Name is required'),

@@ -14,30 +14,36 @@ import restaurantLogo from '../../../assets/restaurantLogo.jpeg'
 import { API_BASE_URL } from '@env'
 
 export default function RestaurantsScreen({ navigation, route }) {
-  const [restaurants, setRestaurants] = useState([])
-  const { loggedInUser } = useContext(AuthorizationContext)
+  const [restaurants, setRestaurants] = useState([]) // espacio para guardar los restaurantes
+  const { loggedInUser } = useContext(AuthorizationContext) // para iniciar sesión como dueño de restaurante
+  const [restaurantToBeDeleted, setRestaurantToBeDeleted] = useState(null)
 
-  useEffect(() => {
-    if (loggedInUser) {
+  useEffect(() => { // la carga de datos en el espacio de los restaurantes
+    if (loggedInUser) { // utilizando el filtro
       fetchRestaurants()
     } else {
       setRestaurants(null)
     }
   }, [loggedInUser, route])
 
-  const renderRestaurant = ({ item }) => {
+  const renderRestaurant = ({ item }) => { // cómo se guardan los restaurantes
     return (
-      <ImageCard
+      <ImageCard // logo del restaurante
         imageUri={
-          item.logo ? { uri: API_BASE_URL + '/' + item.logo } : restaurantLogo
+          item.logo ? { uri: API_BASE_URL + '/' + item.logo } : restaurantLogo 
         }
         title={item.name}
         onPress={() => {
           navigation.navigate('RestaurantDetailScreen', { id: item.id })
+          // si pulsas el logo navegas al detalle del restaurante
         }}
       >
-        <TextRegular numberOfLines={2}>{item.description}</TextRegular>
-        {item.averageServiceMinutes !== null && (
+        
+        <TextRegular // descripción del restaurante
+          numberOfLines={2}>{item.description}
+        </TextRegular>
+        
+        {item.averageServiceMinutes !== null && ( // media de minutos de servicio
           <TextSemiBold>
             Avg. service time:{' '}
             <TextSemiBold textStyle={{ color: GlobalStyles.brandPrimary }}>
@@ -45,19 +51,95 @@ export default function RestaurantsScreen({ navigation, route }) {
             </TextSemiBold>
           </TextSemiBold>
         )}
+
         <TextSemiBold>
-          Shipping:{' '}
+          Shipping:{' '} 
           <TextSemiBold textStyle={{ color: GlobalStyles.brandPrimary }}>
             {item.shippingCosts.toFixed(2)}€
           </TextSemiBold>
         </TextSemiBold>
+
         <View style={styles.actionButtonsContainer}>
-          {/* Include pressable elements for edit and remove this line including brackets */}
+
+          <Pressable // botón para editar
+            onPress={() => 
+              navigation.navigate('EditRestaurantScreen', { id: item.id })
+            }
+            style={({ pressed }) => [
+              {
+                backgroundColor: pressed
+                  ? GlobalStyles.brandBlueTap
+                  : GlobalStyles.brandBlue
+              },
+              styles.actionButton
+            ]}>
+            <View style={[{ flex: 1, flexDirection: 'row', justifyContent: 'center' }]}>
+              <MaterialCommunityIcons name='pencil' color={'white'} size={20}/>
+              <TextRegular textStyle={styles.text}>
+                Edit
+              </TextRegular>
+            </View>
+          </Pressable>
+
+          <Pressable // botón para eliminar
+            onPress={() => setRestaurantToBeDeleted(item)}
+            style={({ pressed }) => [
+              {
+                backgroundColor: pressed
+                  ? GlobalStyles.brandPrimaryTap
+                  : GlobalStyles.brandPrimary
+              },
+              styles.actionButton
+            ]}>
+            <View style={[{ flex: 1, flexDirection: 'row', justifyContent: 'center' }]}>
+              <MaterialCommunityIcons name='delete' color={'white'} size={20}/>
+
+              <DeleteModal
+                isVisible={restaurantToBeDeleted !== null}
+                onCancel={() => setRestaurantToBeDeleted(null)}
+                onConfirm={() => removeRestaurant(restaurantToBeDeleted)}
+              >
+                <TextRegular>
+                  The products of this restaurant will be deleted as well
+                </TextRegular>
+                <TextRegular>
+                  If the restaurant has orders, it cannot be deleted.
+                </TextRegular>
+              </DeleteModal>
+
+              <TextRegular textStyle={styles.text}>
+                Delete
+              </TextRegular>
+
+            </View>
+          </Pressable>
         </View>
       </ImageCard>
     )
   }
 
+  const removeRestaurant = async restaurant => {
+    try {
+      await remove(restaurant.id)
+      await fetchRestaurants()
+      setRestaurantToBeDeleted(null)
+      showMessage({
+        message: `Restaurant ${restaurant.name} successfully removed`,
+        type: 'success',
+        style: GlobalStyles.flashStyle,
+        titleStyle: GlobalStyles.flashTextStyle
+      })
+    } catch (error) {
+      console.log(error)
+      setRestaurantToBeDeleted(null)
+      showMessage({
+        message: `Restaurant ${restaurant.name} could not be removed.`,
+        type: 'error',
+        style: GlobalStyles.flashStyle,
+        titleStyle: GlobalStyles.flashTextStyle
+      })
+    }
+  }
   const renderEmptyRestaurantsList = () => {
     return (
       <TextRegular textStyle={styles.emptyList}>
